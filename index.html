@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f6f3">
@@ -142,11 +142,114 @@ dialog{padding:17px}dialog .aux{font-size:.84rem}.inputs{gap:6px}.inputs label{f
 @media(max-width:405px){.artists button svg{display:none}.artists button{font-size:.79rem;padding:0 8px}.record{width:93px;height:73px}.hero{column-gap:11px}#importBtn{padding:0 8px}.wrap{width:calc(100% - 24px)}}
 @media(max-width:360px){.artists button{font-size:.75rem;padding:0 6px}.artists{gap:4px;padding-right:84px}#importBtn svg{display:none}.controls{gap:1px}.controls button{width:32px}.settings{padding:12px;gap:12px}.dial button{width:29px}#downloads button{padding:0 10px}.kicker b{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Live pitch feedback */
+:root{--ok:#008259;--sharp:#d53549;--flat:#a66b00}
+.ok{color:var(--ok)}.sharp{color:var(--sharp)}.flat{color:var(--flat)}
+#pitchTrace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#coach{border-top:1px solid var(--line);background:#fafbfe}
+.coachBar,.coachLeft,#introLine,.legend,#liveLine,.heard,.meterLabels,.summary,.resultHead>div:first-child,#weakNotes{display:flex;align-items:center}
+.coachBar{padding:14px 24px;gap:22px;min-height:74px}
+.coachLeft{gap:8px}
+#sing{height:43px;min-width:130px;gap:8px;font-size:.97rem;letter-spacing:.01em}
+#sing.live{background:#ae2736}
+#micConfig{width:42px;height:42px;padding:0}
+#introLine,#liveLine{flex:1;justify-content:space-between;gap:15px}
+#introLine{font-size:.9rem;color:#596477}
+.legend{gap:15px;flex:none;font-weight:550}
+.legend span:before{display:inline-block;content:"";border-radius:50%;width:7px;height:7px;background:currentColor;margin-right:6px;vertical-align:2px}
+.legend .flat:before{background:#eda90e}
+#micNote{font-size:.9rem;color:#9b3037;background:#fff2ee;padding:12px 24px}
+#liveLine{max-width:820px}
+.heard{gap:8px;color:#5e6978;font-size:.9rem;white-space:nowrap}
+.heard strong{font:700 20px var(--mono);min-width:52px;color:var(--ink)}
+.meterPip{height:22px;width:7px;border-radius:3px;background:#e2e6f0;display:flex;align-items:flex-end;overflow:hidden}
+#micLevel{width:100%;background:#0ea878}
+.tuneLine{flex:1;max-width:385px;margin:8px 0 0}
+.pitchMeter{position:relative;height:8px;border-radius:9px;background:linear-gradient(to right,#ffe197,#fff4da 47%,#ffe5e5 53%,#ffb4b9)}
+#okZone{background:#90e6bd;position:absolute;height:100%}
+.pitchMeter:after{content:"";position:absolute;left:50%;background:#16684d;width:1px;inset-block:-3px}
+#needle{position:absolute;top:-4px;z-index:1;transform:translateX(-50%);width:6px;height:16px;border-radius:6px;background:var(--ink);box-shadow:0 0 0 1.5px white}
+.meterLabels{justify-content:space-between;font-size:.77rem;color:#5f6875;margin-top:4px}
+#judge{min-width:168px;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+#readout small{font-size:.83rem;color:var(--muted)}
+#counter{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px 24px;color:white;background:#131f3be8;box-shadow:0 4px 16px #0c215326;pointer-events:none;min-width:144px}
+#counter strong{font:650 2.6rem/1 var(--mono);letter-spacing:-1px}
+#counter small{margin-top:5px;font-size:.94rem}
+#review{border-top:1px solid #e0e6f0;background:white;padding:14px 24px 20px}
+.resultHead>div:first-child{justify-content:space-between;font-weight:650}
+#clearReview{height:30px;width:30px;padding:0}
+.summary{gap:24px;color:#536075;flex-wrap:wrap;font-size:.9rem}
+.summary b{font-size:1.48rem;letter-spacing:-1px;color:#18212e;vertical-align:middle;margin-right:5px;font-variant-numeric:tabular-nums}
+.summary>div:first-child b{color:var(--blue)}
+#reviewLine,#perNote{font-size:.9rem;color:#566378;line-height:1.5;margin-top:10px}
+#weakNotes{flex-wrap:wrap;gap:7px;margin-top:8px}#weakNotes:empty{display:none}
+#weakNotes button{height:35px;background:#f4f6fc;color:#303e54;font-size:.86rem;gap:5px}
+#weakNotes button:hover,#notesList button:hover{background:#e8eeff}
+#weakNotes .ico{width:14px;height:14px}
+#perNote summary{cursor:pointer;color:var(--blue);width:fit-content}
+#notesList{margin-top:8px;max-height:235px;overflow-y:auto}
+#notesList button{width:100%;display:grid;grid-template-columns:1fr 1fr 1.45fr 1fr;gap:4px;padding:0 8px;justify-items:start;border-top:1px solid #ebeef3;border-radius:0;text-align:left;font-size:.87rem;font-weight:500}
+#notesList button span:last-child{justify-self:end}
+#tuneDialog p,.tuneOptions small{font-size:.9rem;line-height:1.55;color:#596578}
+.tuneOptions{margin:16px 0;display:grid;gap:9px}
+.tuneOptions label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:550}
+.tuneOptions b{margin-left:auto;color:var(--blue);font-size:.93rem}
+.tuneOptions input[type=range]{width:100%;height:20px}
+.tuneOptions small{font-size:.84rem;margin-bottom:3px}
+.tuneOptions .toggleCheck{gap:10px}
+.toggleCheck input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+body.singing #score{cursor:default}
+body.singing #readout{flex-direction:row;align-items:center}
+body.singing .settings{opacity:.66}
+body.singing #coach{background:#f2f6ff}
+body.singing #play{border-radius:50%;background:#555f78}
+#miniResult{font-size:.86rem;color:#526178;text-align:left;padding:0 24px 11px}
+@media(max-width:900px){
+ .coachBar{gap:14px;padding:12px 16px}#introLine{gap:4px;align-items:start;flex-direction:column;font-size:.86rem}
+ .legend{font-size:.83rem}#judge{font-size:.93rem;min-width:142px}
+}
+@media(max-width:740px){
+ .coachBar{display:grid;grid-template-columns:1fr;gap:8px;padding:12px 14px;min-height:0}
+ .coachLeft{width:100%;justify-content:space-between;gap:8px}
+ #sing{height:40px;padding:0 14px;min-width:0}
+ #micConfig{width:39px;height:39px;margin-left:auto}
+ #introLine{display:contents}#coachHint{font-size:.81rem}
+ .legend{position:absolute;left:50%;transform:translateX(-34%);font-size:.79rem;gap:10px;height:40px;top:12px}
+ .legend span:before{width:6px;height:6px;margin-right:3px}
+ #coach{position:relative}
+ #liveLine{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+ #liveLine .heard{position:absolute;top:12px;right:15px;height:40px}
+ #liveLine .heard strong{font-size:1.15rem;min-width:40px}
+ body.singing #micConfig{display:none}
+ .tuneLine{margin:5px 0 0;width:100%;min-width:0}.meterLabels{font-size:.75rem}
+ #judge{min-width:126px;font-size:.89rem}
+ #readout small{font-size:.75rem}
+ #review{padding:10px 14px 14px}.summary{gap:4px 18px}.summary b{font-size:1.25rem;margin-right:3px}
+ #quality{flex-basis:100%;font-size:.83rem}
+ #weakNotes button{font-size:.8rem;padding:0 9px}
+ #notesList button{font-size:.79rem;padding:0 3px}
+ #micNote,#miniResult{font-size:.83rem;padding:8px 14px}
+ .tuneOptions{margin:11px 0}
+}
+@media(max-width:390px){
+ .legend{transform:translateX(-25%);font-size:.75rem;gap:7px}
+ #sing{font-size:.89rem;padding:0 10px}
+ #readout small{display:none}
+}
+@media(max-width:345px){.legend{display:none}}
+@media(max-width:390px){
+ body.singing #readout{gap:1px;flex-direction:column;align-items:end}
+ body.singing #readout small{display:block;font-size:.75rem}
+}
+
 </style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
 <defs>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></symbol>
+<symbol id="stopMic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h7m4 0h7M3 17h3m4 0h11"/><circle cx="12" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.4c0 2-2.8 2.3-2.8 4.2M12 17h.01"/></symbol>
 <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9ZM16 8q3.6 4 0 8M19 5q6 7 0 14"/></symbol>
 <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9ZM16 10l5 5m-5 0 5-5"/></symbol>
@@ -194,15 +297,50 @@ dialog{padding:17px}dialog .aux{font-size:.84rem}.inputs{gap:6px}.inputs label{f
 <div id="guide">尚未载入人声旋律，当前仅供试音。</div>
 <div id="sections" class="seg" role="group" aria-label="播放及导出范围" hidden><button data-part="-1">完整</button><button data-part="0">A₁</button><button data-part="1">A₂</button><button data-part="2">B</button><button data-part="3">A₃</button></div>
 </div>
-<div class="roll"><canvas id="score" tabindex="0" aria-label="旋律音高图，点按定位，左右方向键移动一拍"></canvas><div id="cursor" class="cursor"></div></div>
+<div class="roll"><canvas id="score" tabindex="0" aria-label="旋律音高图，点按定位，左右方向键移动一拍"></canvas><canvas id="pitchTrace" aria-hidden="true"></canvas><div id="cursor" class="cursor"></div><div id="counter" hidden><strong id="countNum">3</strong><small id="countNote"></small></div></div>
 <div id="editTools" class="flex" hidden>
 <span id="editTip">点选音符进行调整</span><button id="lower" class="ghost">降半音</button><button id="raise" class="ghost">升半音</button><button id="del" class="ghost">删除</button><button id="undo" class="ghost">撤销</button><button id="revert" class="ghost">还原</button>
 </div>
 <div class="player">
 <div class="time"><b id="time">00:00</b><span> &nbsp;/&nbsp; </span><output id="end">00:00</output></div>
 <div class="controls"><button id="home" data-icon="rewind" aria-label="回到开头" title="回到开头"></button><button class="play" id="play" data-icon="playIcon" aria-label="播放" title="播放 / 暂停"></button><button id="loop" aria-pressed="false" data-icon="repeat" aria-label="循环当前段落" title="循环当前段落"></button></div>
-<div class="flex" id="readout"><output id="current">C4</output><button id="edit" class="aux" data-icon="pen" hidden>校音</button></div>
+<div class="flex" id="readout"><small id="targetTitle" hidden>目标</small><output id="current">C4</output><button id="edit" class="aux" data-icon="pen" hidden>校音</button></div>
 </div>
+<section id="coach" aria-label="实时跟唱">
+  <div class="coachBar">
+    <div class="coachLeft">
+      <button id="sing" class="primary" data-icon="mic">开始跟唱</button>
+      <button id="micConfig" title="判音设置" aria-label="判音设置" class="ghost" data-icon="sliders"></button>
+    </div>
+    <div id="introLine">
+      <span id="coachHint">戴上耳机，跟着蓝色音符唱。声音只在本机分析。</span>
+      <span class="legend"><span class="ok">唱准</span><span class="flat">偏低</span><span class="sharp">偏高</span></span>
+    </div>
+    <div id="liveLine" hidden>
+      <div class="heard"><span class="meterPip"><span id="micLevel"></span></span><span>你唱的</span> <strong id="sungNote">—</strong></div>
+      <div class="tuneLine">
+        <div class="pitchMeter"><i id="okZone"></i><b id="needle" hidden></b></div>
+        <div class="meterLabels"><span>偏低</span><span>音准</span><span>偏高</span></div>
+      </div>
+      <div id="judge">准备中</div>
+    </div>
+  </div>
+  <div id="miniResult" hidden></div>
+  <div id="micNote" role="status" hidden></div>
+  <section id="review" aria-label="本次跟唱结果" hidden>
+    <div class="resultHead">
+      <div><span id="roundLabel">本次跟唱</span><button id="clearReview" aria-label="收起结果" data-icon="xIcon"></button></div>
+      <div class="summary">
+        <div><b id="hitPct"></b> 唱准率</div>
+        <div><b id="coverage"></b> 人声覆盖率</div>
+        <div id="quality"></div>
+      </div>
+    </div>
+    <p id="reviewLine"></p>
+    <div id="weakNotes"></div>
+    <details id="perNote"><summary>查看逐音结果</summary><div id="notesList"></div></details>
+  </section>
+</section>
 </section>
 <section class="settings panel" aria-label="练习设置">
 <div class="field"><div class="line"><label for="key">目标调</label><b id="shift">原调</b></div><div class="dial"><button id="keyDown" aria-label="降低半音">−</button><select id="key" aria-label="目标调"></select><button id="keyUp" aria-label="升高半音">+</button></div></div>
@@ -214,11 +352,28 @@ dialog{padding:17px}dialog .aux{font-size:.84rem}.inputs{gap:6px}.inputs label{f
 <div id="status" role="status" hidden></div>
 </main>
 <div role="status" id="toast" hidden></div>
+<dialog id="tuneDialog" aria-labelledby="tuneTitle">
+  <div class="row"><h2 id="tuneTitle">判音设置</h2><button class="close" aria-label="关闭" data-icon="xIcon"></button></div>
+  <p>请戴耳机，避免把扬声器的示范音当成你的歌声。倒数时会先提示起音。你可以把示范音量调到 0，只看音高图跟唱。</p>
+  <div class="tuneOptions">
+    <label>音准容差 <b id="tolOut"></b><input type="range" id="tol" min="15" max="75" step="5" value="35"></label>
+    <small>100 音分等于一个半音。练滑音或颤音时，可以放宽到 ±50 音分。</small>
+    <label>示范音量 <b id="guideOut"></b><input type="range" id="guideGain" min="0" max="100" step="5" value="30"></label>
+    <label>延迟补偿 <b id="lagOut"></b><input type="range" id="lag" min="0" max="500" step="10" value="90"></label>
+    <small>如果整条歌声曲线落在蓝色音符右边，请增加补偿。蓝牙耳机通常需要更大的数值。</small>
+    <label class="toggleCheck"><input id="looseOct" type="checkbox"> 允许相差一个八度</label>
+    <small>勾选后，差一个八度时会折回目标音域画线和评分。「你唱的」始终显示实际音名。</small>
+  </div>
+  <p>唱准率按目标时长计算。人声覆盖率表示其中检出稳定音高的比例。休止、起音和收尾的短暂过渡不计分。只分析音高，不评歌词和音色。</p>
+  <div class="foot"><button id="resetTuning" class="ghost">恢复默认</button><button id="saveTuning" class="primary">完成</button></div>
+</dialog>
 <dialog id="manual"><div class="row"><h2>练唱室使用说明</h2><button class="close" aria-label="关闭" data-icon="xIcon"></button></div>
 <ol>
 <li><strong>选版本。</strong> 两个版本单独保存。显示「试音」时只有一条大调练习音阶，导出文件也会标明音阶。可导入自己的录音，或使用已载入的人声旋律。</li>
 <li><strong>找到舒服的调。</strong> 点目标调的音名直接选调，用加减号逐个半音移动。下方显示实际音域。调速不会改变音高，四种音色均为合成音色。</li>
 <li><strong>分段跟唱。</strong> A₁、A₂、B、A₃ 各 8 小节。点音符图可跳转，点循环可反复练当前段。键盘空格播放或暂停，左右键移动一拍。</li>
+<li><strong>开始跟唱。</strong> 戴耳机，点「开始跟唱」并允许麦克风。倒数后从当前段开头唱。蓝色是目标音符，歌声画成绿、黄、红三色曲线，分别表示唱准、偏低和偏高。右侧滑杆按钮可调整容差、延迟和八度判定。</li>
+<li><strong>查看反馈。</strong> 开启循环后可连续跟唱，点「结束跟唱」查看本轮。点结果中的音符回听目标旋律。程序不会保存或上传麦克风录音，结束或切到后台会关闭麦克风。</li>
 <li><strong>导出。</strong> WAV 与试听使用相同的调、速度、音色和段落，不带伴奏。MIDI 可导入编曲软件。循环和试听音量不影响文件。</li>
 </ol>
 <p>本地自动提取可能把乐器误认为人声。用「校音」调整选中音符，或在空白处轻点补音。若小节线偏移，可在导入时调整各段起点。自导入的音符只保存在当前浏览器中。</p>
@@ -276,6 +431,7 @@ let artist=0, song, pref, demo, left, right, area, edited=false,selected=-1,undo
 function pitchDelta(){return pref.delta+12*pref.oct}
 function rate(){return pref.speed/100}
 function startEnd(){
+  clearResults();
   const a=pref.part;
   left=song.marks[a<0?0:a];right=song.marks[a<0?4:a+1];
   area=song.notes.map(([t,d,n],i)=>({i,t:Math.max(0,t-left),end:Math.min(right,t+d)-left,n:n+pitchDelta()})).filter(a=>a.end-a.t>.009);
@@ -318,6 +474,7 @@ function refresh(){
   let p=area.map(a=>a.n);
   $('details').textContent=(demo?'音阶试音':(pref.part<0?'完整 AABA':parts[pref.part]+' 段'))+'　·　原调 '+K[song.key]+'　·　'+(area.length?'音域 '+nn(Math.min(...p))+' – '+nn(Math.max(...p)):'本段未检测到音符');
   ['wav','midi','play'].forEach(id=>$(id).disabled=!area.length);
+  $('sing').disabled=!area.length||edited;
   draw();clock()
 }
 const SR=32000,TAU=2*Math.PI;
@@ -411,7 +568,7 @@ function actualPos(){
 function clock(){
  let t=actualPos(),d=right-left;
  $('time').textContent=secLabel(t/rate()+.001);
- if(geom)$('cursor').style.transform='translateX('+Math.round(geom.l+geom.w*clamp(t/d,0,1))+'px)';
+ if(geom)$('cursor').style.transform='translateX('+Math.round(clamp(geom.X(t),geom.l,geom.l+geom.w))+'px)';
  let a=area.find(x=>x.t<=t&&x.end>t);
  $('current').textContent=a?nn(a.n):'—';
  if(node){cancelAnimationFrame(anim);anim=requestAnimationFrame(clock)}
@@ -433,8 +590,9 @@ function play(){
    began=c.currentTime-playhead/rate();node.start(0,playhead/rate());transport();clock()
  }catch(e){halt();message('播放失败，请用系统浏览器打开并允许音频')}
 }
-function toggle(){node?halt():play()}
+function toggle(){if(take){endSinging();return}node?halt():play()}
 function jump(t){
+ if(take)return;
  let go=!!node;halt();playhead=clamp(t,0,right-left);clock();if(go)play()
 }
 function exportFile(ext){
@@ -458,8 +616,11 @@ function draw(){
  const pitch=area.map(a=>a.n),low=pitch.length?Math.min(...pitch):54,high=pitch.length?Math.max(...pitch):66;
  const min=low-Math.max(1,Math.floor((13-(high-low))/2)),max=high+Math.max(1,Math.ceil((13-(high-low))/2));
  let rh=(h-top-bt)/(max-min+1),step=Math.max(1,Math.ceil(14/rh));
- const X=t=>l+dx*t/len,Y=n=>top+rh*(max-n+.5);
- geom={l,w:dx,top,dx,max,min,rh,len,X,Y};
+ const span=take&&len/rate()>12?Math.min(len,(w<600?7:11)*rate()):len;
+ const page=Math.floor(Math.max(0,playhead-span*.08)/(span*.8));
+ const from=clamp(page*span*.8,0,len-span);
+ const X=t=>l+dx*(t-from)/span,Y=n=>top+rh*(max-n+.5);
+ geom={l,w:dx,top,dx,max,min,rh,len,X,Y,from,to:from+span,span};
  g.textBaseline='middle';g.fillStyle='#fcfdff';g.fillRect(0,0,w,h);
  g.font='12px ui-monospace, monospace';g.textAlign='right';
  let labeled=-100;
@@ -478,20 +639,21 @@ function draw(){
    let p=Math.min(3,Math.floor(i/8));
    return song.marks[p]-left+(i/8-p)*(song.marks[p+1]-song.marks[p])
  }
+ g.save();g.beginPath();g.rect(l,0,dx+7,h);g.clip();
  for(let i=0;i<bars;i++){
    let x=X(barAt(i)),end=X(barAt(i+1)),strong=bars===32&&i%8===0;
    g.fillStyle=strong?'#b3c4fa':'#dce2ed';g.fillRect(Math.round(x),0,1,h);
    if(bars<=8)for(let b=1;b<4;b++){g.fillStyle='#e9edf4';g.fillRect(Math.round(x+(end-x)*b/4),top,1,h-top)}
    g.textAlign='left';g.font=strong?'600 13px Arial':'12px ui-monospace,monospace';g.fillStyle=strong?'#284fdc':'#687389';
-   if(strong||bars<32||(i%4===0&&w>680))g.fillText(strong?parts[i/8]:String(i+1+Math.max(0,pref.part)*8).padStart(2,'0'),x+8,14)
+   if(strong||bars<32||span<len||(i%4===0&&w>680))g.fillText(strong?parts[i/8]:String(i+1+Math.max(0,pref.part)*8).padStart(2,'0'),x+8,14)
  }
  for(let a of area){
    let x=X(a.t)+.6,bw=Math.max(1.4,X(a.end)-x-1),by=Y(a.n),bh=Math.max(4,Math.min(16,rh*.91));
    g.fillStyle=selected===a.i?'#ed6739':'#3057e5';
    g.beginPath();if(g.roundRect)g.roundRect(x,by-bh/2,bw,bh,Math.min(4,bh*.37,bw/2));else g.rect(x,by-bh/2,bw,bh);g.fill();
-   if(bw>31&&bh>=10){g.font='500 '+Math.min(12,Math.round(bh))+'px Arial';g.fillStyle='white';g.textAlign='center';g.fillText(nn(a.n),x+bw/2,by+.5)}
+   if(!take&&!trace.length&&bw>31&&bh>=10){g.font='500 '+Math.min(12,Math.round(bh))+'px Arial';g.fillStyle='white';g.textAlign='center';g.fillText(nn(a.n),x+bw/2,by+.5)}
  }
- clock()
+ g.restore();redrawTrace();clock()
 }
 function rememberNotes(){undo.push(clone(song.notes));if(undo.length>50)undo.shift()}
 function saveNotes(){
@@ -507,6 +669,7 @@ function hear(n){
  try{let c=context(),o=c.createBufferSource();o.buffer=pcm(synth([{n,t:0,end:.36}],.52,1,pref.voice));o.connect(bus);o.start()}catch{}
 }
 $('score').onclick=e=>{
+ if(take)return;
  const r=$('score').getBoundingClientRect(),t=clamp((e.clientX-r.left-geom.l)/geom.dx,0,1)*(right-left);
  if(!edited){jump(t);return}
  halt();let n=clamp(geom.max-Math.floor((e.clientY-r.top-geom.top)/geom.rh),Math.max(19,geom.min),Math.min(103,geom.max));
@@ -519,7 +682,7 @@ $('score').onclick=e=>{
  }
  refresh()
 };
-$('edit').onclick=()=>{halt();if(!edited&&!imported[artist])song=clone(song);edited=!edited;selected=-1;refresh()};
+$('edit').onclick=()=>{halt();clearResults();if(!edited&&!imported[artist])song=clone(song);edited=!edited;selected=-1;refresh()};
 $('lower').onclick=()=>adjust(-1);$('raise').onclick=()=>adjust(1);
 $('del').onclick=()=>{if(selected<0)return;halt();rememberNotes();song.notes.splice(selected,1);selected=-1;saveNotes()};
 $('undo').onclick=()=>{if(!undo.length)return;halt();song.notes=undo.pop();selected=-1;saveNotes()};
@@ -541,6 +704,7 @@ $('wav').onclick=()=>exportFile('wav');$('midi').onclick=()=>exportFile('mid');
 all('[data-artist]').forEach(b=>b.onclick=()=>{if(artist!==+b.dataset.artist)choose(+b.dataset.artist)});
 all('[data-part]').forEach(b=>b.onclick=()=>change(()=>pref.part=+b.dataset.part,true));
 document.addEventListener('keydown',e=>{
+ if(take){if(e.key==='Escape'||(e.code==='Space'&&e.target.tagName!=='BUTTON')){e.preventDefault();endSinging()}return}
  if(document.querySelector('dialog[open]')||['SELECT','INPUT'].includes(e.target.tagName))return;
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();jump(actualPos()+(e.key==='ArrowLeft'?-1:1)*(right-left)/(demo?16:pref.part<0?128:32))}
@@ -777,6 +941,395 @@ $('extract').onclick=async()=>{
   worker.postMessage({y,voice:artist},[y.buffer])
  }catch(e){error()}
 };
+// Pitch detection and time-weighted scoring. No recorded audio is retained.
+function makeDetector(sr, size){
+  const stride=Math.max(1,Math.floor(sr/11500)),fs=sr/stride;
+  const n=Math.min(Math.floor(size/stride),Math.round(.071*fs));
+  const first=Math.max(3,Math.floor(fs/1450)),last=Math.min(Math.floor(n/3),Math.ceil(fs/54));
+  const x=new Float32Array(n),corr=new Float32Array(last+2);
+  const sum=new Float64Array(n+1);
+  function estimate(buf,gate){
+    let avg=0;
+    for(let i=0,p=buf.length-n*stride;i<n;i++){
+      let s=0;for(let k=0;k<stride;k++)s+=buf[p++];
+      avg+=(x[i]=s/stride)
+    }
+    avg/=n;
+    for(let i=0;i<n;i++){let v=x[i]-=avg;sum[i+1]=sum[i]+v*v}
+    const rms=Math.sqrt(sum[n]/n);
+    const empty={rms,pitch:null,clarity:0};
+    if(rms<gate||!Number.isFinite(rms))return empty;
+    // Normalized square difference: a periodic wave repeats at its fundamental period.
+    let best=-1;
+    for(let lag=first-1;lag<=last+1;lag++){
+      let dot=0,m=n-lag;
+      for(let i=0;i<m;i++)dot+=x[i]*x[i+lag];
+      const r=corr[lag]=2*dot/(sum[m]+sum[n]-sum[lag]+1e-14);
+      if(lag>first&&corr[lag-1]>best&&corr[lag-1]>r&&corr[lag-1]>=corr[lag-2])best=corr[lag-1]
+    }
+    if(best<.76)return empty;
+    const threshold=Math.max(.76,best*.924);
+    for(let lag=first;lag<=last;lag++){
+      let a=corr[lag-1],b=corr[lag],c=corr[lag+1];
+      if(b<threshold||a>b||c>=b)continue;
+      const offset=clamp(.5*(a-c)/(a-2*b+c),-.5,.5),f=fs/(lag+offset);
+      if(f>=54&&f<=1450)return {pitch:69+12*Math.log2(f/440),rms,clarity:b}
+    }
+    return empty
+  }
+  return {estimate,windowSec:n/fs}
+}
+function signedError(pitch,target,oct){
+  let v=pitch-target;
+  if(oct&&Math.abs(v)>6)v-=12*Math.sign(v);
+  return v*100
+}
+const kind=(error,tol)=>Math.abs(error)<=tol?'ok':error>0?'sharp':'flat';
+const category={ok:'唱准',sharp:'偏高',flat:'偏低'};
+function makeScorer(notes,scale,opts){
+ const rows=notes.map((a,i)=>{
+   const edge=Math.min(.065*scale,(a.end-a.t)*.17);
+   return {...a,number:i+1,from:a.t+edge,to:a.end-edge,voiced:0,good:0,low:0,high:0,cents:0,abs:0}
+ });
+ let at=0,previous=0;
+ function observe(t,pitch){
+   if(t<previous)return null;
+   let dt=Math.min(t-previous,.07*scale);previous=t;
+   while(at<rows.length&&rows[at].end<=t)at++;
+   let a=rows[at];
+   if(!a||t<a.t)return null;
+   if(pitch==null||!Number.isFinite(pitch))return {a};
+   const err=signedError(pitch,a.n,opts.oct),color=kind(err,opts.tol);
+   const w=Math.max(0,Math.min(a.to,t)-Math.max(a.from,t-dt));
+   if(w>0){
+     a.voiced+=w;a.cents+=err*w;a.abs+=Math.abs(err)*w;
+     if(color==='ok')a.good+=w;
+     else if(color==='sharp')a.high+=w;else a.low+=w
+   }
+   return {a,err,color,plot:a.n+err/100}
+ }
+ function summary(until){
+   let total=0,heard=0,good=0,abs=0,list=[];
+   for(const a of rows){
+     const duration=Math.min(a.to,until)-a.from;
+     if(duration<=0)continue;
+     total+=duration;heard+=a.voiced;good+=a.good;abs+=a.abs;
+     const coverage=Math.min(1,a.voiced/duration),rate=Math.min(1,a.good/duration);
+     const mean=a.voiced?a.cents/a.voiced:0;
+     let why='',tone='';
+     if(coverage<.25)why='未检出';
+     else if(rate>=.75){why='唱准';tone='ok'}
+     else if(coverage<.62&&rate>.68*coverage)why='断续';
+     else if(a.high>1.6*a.low&&mean>0){tone='sharp';why='偏高 '+Math.round(mean)}
+     else if(a.low>1.6*a.high&&mean<0){tone='flat';why='偏低 '+Math.round(-mean)}
+     else why='不稳定';
+     list.push({...a,duration,coverage,rate,why,tone})
+   }
+   return {total,heard,hit:total?Math.min(1,good/total):0,coverage:total?Math.min(1,heard/total):0,abs:heard?abs/heard:null,list}
+ }
+ return {observe,summary}
+}
+
+// Worklet is a local clocked sampler. It never produces audible output.
+function installSampler(){
+ class RefrainSampler extends AudioWorkletProcessor{
+  constructor(){
+   super();this.stride=Math.max(1,Math.floor(sampleRate/11500));
+   this.n=Math.round(.071*sampleRate/this.stride);
+   this.ring=new Float32Array(this.n);this.i=0;this.tick=0;
+   this.partial=0;this.fill=0;this.active=true;
+   this.port.onmessage=()=>{this.active=false}
+  }
+  process(inputs,outputs){
+   if(!this.active)return false;
+   const a=inputs[0]?.[0],len=outputs[0][0].length;
+   for(let j=0;j<len;j++){
+    this.partial+=a?a[j]:0;
+    if(++this.fill===this.stride){
+     this.ring[this.i]=this.partial/this.stride;this.i=(this.i+1)%this.n;this.partial=0;this.fill=0
+    }
+   }
+   this.tick+=len;
+   if(this.tick>=sampleRate*.023){
+    this.tick-=sampleRate*.023;
+    const samples=new Float32Array(this.n);
+    samples.set(this.ring.subarray(this.i));samples.set(this.ring.subarray(0,this.i),this.n-this.i);
+    this.port.postMessage({samples,now:currentTime+len/sampleRate},[samples.buffer])
+   }
+   return true
+  }
+ }
+ registerProcessor('refrain-sampler',RefrainSampler)
+}
+let workletLoading=null;
+async function samplerReady(c){
+ if(!c.audioWorklet||!window.AudioWorkletNode)return false;
+ if(!workletLoading){
+  const src='('+installSampler.toString()+')()';
+  const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));
+  workletLoading=c.audioWorklet.addModule(url).then(()=>true,()=>false).finally(()=>URL.revokeObjectURL(url))
+ }
+ return workletLoading
+}
+function startAnalyzer(s,c){
+ if(take!==s||s.interval)return;
+ if(s.capture){
+   s.capture.port.onmessage=null;s.capture.port.postMessage(false);s.capture.disconnect();s.filter.disconnect(s.capture);s.capture=null
+ }
+ s.filter.connect(s.analyser);s.analyser.connect(s.zero);
+ s.detector=makeDetector(c.sampleRate,s.buf.length);
+ s.interval=setInterval(()=>{
+  if(take!==s)return;
+  s.analyser.getFloatTimeDomainData(s.buf);processTake(s,c.currentTime,s.buf)
+ },22)
+}
+function startCapture(s,c,loaded){
+ if(!loaded){startAnalyzer(s,c);return}
+ try{
+  const capture=new AudioWorkletNode(c,'refrain-sampler',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,outputChannelCount:[1]});
+  s.filter.connect(capture);capture.connect(s.zero);s.capture=capture;
+  const fs=c.sampleRate/Math.max(1,Math.floor(c.sampleRate/11500));
+  s.detector=makeDetector(fs,Math.round(fs*.071));
+  capture.port.onmessage=e=>{
+   if(s!==take||!s.capture)return;
+   if(s.watch){clearTimeout(s.watch);s.watch=0}
+   processTake(s,e.data.now,e.data.samples)
+  };
+  capture.onprocessorerror=()=>startAnalyzer(s,c);
+  s.watch=setTimeout(()=>startAnalyzer(s,c),900)
+ }catch{startAnalyzer(s,c)}
+}
+
+const tuningDefaults={tol:35,lag:90,vol:30,oct:false};
+const tuning=Object.assign({},tuningDefaults,read('tuning')||{});
+let take=null,trace=[],traceCanvas=null,finished=null;
+const percent=x=>Math.round(x*100)+'%';
+function showTuning(){
+ $('tolOut').textContent='±'+tuning.tol+' 音分';
+ $('guideOut').textContent=tuning.vol+'%';
+ $('lagOut').textContent=tuning.lag+' ms';
+ $('tol').value=tuning.tol;$('lag').value=tuning.lag;$('guideGain').value=tuning.vol;$('looseOct').checked=tuning.oct;
+ $('okZone').style.cssText='left:'+(50-tuning.tol/2)+'%;width:'+tuning.tol+'%';
+}
+function setTune(){
+ Object.assign(tuning,{tol:+$('tol').value,lag:+$('lag').value,vol:+$('guideGain').value,oct:$('looseOct').checked});
+ save('tuning',tuning);showTuning()
+}
+for(const id of ['tol','lag','guideGain','looseOct'])$(id).oninput=setTune;
+$('resetTuning').onclick=()=>{Object.assign(tuning,tuningDefaults);showTuning();setTune()};
+$('saveTuning').onclick=()=>$('tuneDialog').close();
+$('micConfig').onclick=()=>{if(!take){halt();$('tuneDialog').showModal()}};
+showTuning();
+
+function micNotice(txt){
+ $('micNote').textContent=txt;$('micNote').hidden=!txt
+}
+function paintPoint(pt,prev){
+ if(!traceCanvas||!geom)return;
+ let {g,h}=traceCanvas;
+ if(pt.t<geom.from||pt.t>geom.to)return;
+ const px=geom.X(pt.t),py=clamp(geom.Y(pt.n),geom.top+3,h-4);
+ const connect=prev&&prev.t>=geom.from&&pt.t-prev.t<=.085*rate()&&Math.abs(pt.n-prev.n)<3;
+ g.beginPath();
+ if(connect){g.moveTo(geom.X(prev.t),clamp(geom.Y(prev.n),geom.top+3,h-4));g.lineTo(px,py)}
+ else{g.moveTo(px-.15,py);g.lineTo(px+.15,py)}
+ g.lineCap='round';
+ g.lineWidth=2.8;g.strokeStyle=({sharp:'#ef394d',flat:'#ffb000',ok:'#00ad6e',rest:'#8996ad'})[pt.color];g.stroke()
+}
+function redrawTrace(){
+ traceCanvas=surface($('pitchTrace'));
+ for(let i=0;i<trace.length;i++)paintPoint(trace[i],trace[i-1])
+}
+function clearResults(){
+ trace=[];finished=null;$('review').hidden=true;$('perNote').open=false;
+ $('notesList').replaceChildren();$('weakNotes').replaceChildren();$('miniResult').hidden=true;
+ if(traceCanvas)redrawTrace();micNotice('')
+}
+$('clearReview').onclick=()=>{clearResults();draw()};
+function practiceTime(v){return secLabel(v/rate())+'.'+Math.floor(v/rate()*10+.00001)%10}
+function resultButton(a,short){
+ const button=document.createElement('button');
+ const title=practiceTime(a.t)+' · '+nn(a.n)+' · '+a.why+(a.tone&&a.tone!=='ok'?' 音分':'');
+ button.title='从此处试听 '+title;
+ button.setAttribute('aria-label','从这里试听 '+title);
+ if(short)button.innerHTML=ic('playIcon')+'<span>'+practiceTime(a.t)+' '+nn(a.n)+'</span><span class="'+a.tone+'">'+a.why+'</span>';
+ else button.innerHTML='<span>'+practiceTime(a.t)+'</span><span>'+nn(a.n)+'</span><span class="'+a.tone+'">'+a.why+'</span><span>'+percent(a.rate)+'</span>';
+ button.onclick=()=>{
+   if(take)return;
+   halt();playhead=Math.max(0,a.t-.18*rate());clock();play()
+ };
+ return button
+}
+function review(result,caption,opts){
+ finished=result;
+ if(!result||result.total<.025){$('review').hidden=true;return}
+ const heard=result.heard>.03*rate();
+ $('roundLabel').textContent=caption+' · ±'+opts.tol+' 音分'+(opts.oct?' · 允许八度差':'');
+ $('hitPct').textContent=heard?percent(result.hit):'—';
+ $('coverage').textContent=percent(result.coverage);
+ $('quality').textContent=heard?'平均绝对偏差 '+Math.round(result.abs)+' 音分':'没有检出稳定的歌声';
+ let weak=result.list.filter(a=>a.rate<.75).sort((a,b)=>a.rate-b.rate||b.duration-a.duration);
+ const suggestions=weak.slice(0,5).sort((a,b)=>a.t-b.t);
+ $('reviewLine').textContent=!heard?'检查系统输入设备和麦克风权限，靠近麦克风持续唱一个「啊」再试。':
+  result.coverage<.25?'检出的人声较少。请在安静处戴耳机跟唱，再看评分。':
+  weak.length?'点下方音符回听目标旋律。偏高或偏低的数值以音分计。':'每个音至少有 75% 的计分时间在容差内。';
+ $('weakNotes').replaceChildren(...(heard?suggestions.map(a=>resultButton(a,true)):[]));
+ $('perNote').hidden=!heard;$('perNote').open=false;
+ $('notesList').replaceChildren(...(heard?result.list.map(a=>resultButton(a,false)):[]));
+ $('review').hidden=false
+}
+function liveStatus(txt,tone='',error=null,pitch=null){
+ $('judge').className=tone;
+ $('judge').textContent=txt;
+ $('sungNote').textContent=pitch==null?'—':nn(Math.round(pitch));
+ $('needle').hidden=error==null;
+ if(error!=null)$('needle').style.left=clamp(50+error/2,0,100)+'%';
+}
+function lockPractice(active){
+ document.body.classList.toggle('singing',active);
+ $('introLine').hidden=active;$('liveLine').hidden=!active;
+ $('micConfig').disabled=active;$('sing').classList.toggle('live',active);
+ icon($('sing'),active?'stopMic':'mic',active?'结束跟唱':'开始跟唱');
+ const fields=all('.settings input,.settings button,.settings select,.artists button,#sections button,#importBtn,#edit,#how,#home,#loop,#wav,#midi');
+ for(const el of fields){
+  if(active){el.dataset.locked=el.disabled?'1':'0';el.disabled=true}
+  else{el.disabled=el.dataset.locked==='1';delete el.dataset.locked}
+ }
+ if(active){
+  $('play').setAttribute('aria-label','结束跟唱并查看结果');$('play').title='结束跟唱并查看结果';
+  icon($('play'),'stopMic');
+ }else{$('play').title='播放 / 暂停';transport()}
+ $('targetTitle').hidden=!active
+}
+function stopTracks(stream){if(stream)for(let t of stream.getTracks())t.stop()}
+function endSinging(note='',show=true){
+ const s=take;if(!s)return;
+ take=null;
+ clearInterval(s.interval);clearTimeout(s.watch);clearTimeout(s.timer);
+ if(s.capture){s.capture.port.onmessage=null;s.capture.onprocessorerror=null;s.capture.port.postMessage(false);s.capture.disconnect();s.capture.port.close()}
+ if(s.listener)ctx.removeEventListener('statechange',s.listener);
+ stopTracks(s.stream);
+ for(const n of [s.player,s.cue,s.source,s.filter,s.analyser,s.zero,s.out]){
+   if(!n)continue;
+   try{if(n.stop)n.stop()}catch{}
+   try{n.disconnect()}catch{}
+ }
+ $('counter').hidden=true;$('micLevel').style.height='0';$('miniResult').hidden=true;
+ lockPractice(false);
+ document.querySelector('.record').classList.remove('running');
+ const length=right-left;
+ let pos=playhead;playhead=0;
+ if(show&&s.scorer){
+   if(s.prevRound&&pos<s.scale*.35){
+     trace=s.prevRound.trace;review(s.prevRound.summary,'第 '+s.round+' 遍',s.opts)
+   }else if(pos>0){
+     review(s.scorer.summary(pos),(s.repeat?'第 '+(s.round+1)+' 遍':'本次跟唱')+(pos<length-.02?' · 已唱部分':''),s.opts)
+   }
+ }
+ if(!show)trace=[];
+ if(note)micNotice(note);
+ draw();clock()
+}
+function micFailure(err){
+ const type=err?.name;
+ if(type==='NotAllowedError'||type==='SecurityError')return '未获麦克风权限。请在浏览器的网站权限中允许麦克风，并检查系统权限。若在微信等应用内打开，请改用系统浏览器。';
+ if(type==='NotFoundError'||type==='DevicesNotFoundError')return '找不到麦克风。请检查设备连接，然后重新开始。';
+ if(type==='NotReadableError'||type==='AbortError')return '无法使用麦克风。请关闭占用麦克风的通话或录音应用后重试。';
+ return '麦克风或音频启动失败。请在系统浏览器中打开 HTTPS 网页后重试。'
+}
+function processTake(s,now,samples){
+ if(take!==s)return;
+
+ const remain=s.begins-now;
+ const t=(now-s.begins-s.offset)*s.scale;
+ const length=right-left;
+ if(t>=length*(s.round+1)){
+   if(!s.repeat){playhead=length;endSinging();return}
+   const summary=s.scorer.summary(length);
+   s.prevRound={summary,trace};s.round=Math.floor(t/length);
+   $('miniResult').textContent='上一遍  ·  唱准率 '+(summary.heard>.03*s.scale?percent(summary.hit):'—')+'　人声覆盖率 '+percent(summary.coverage);
+   $('miniResult').hidden=false;
+   s.scorer=makeScorer(area,s.scale,s.opts);trace=[];redrawTrace();s.recent=[]
+ }
+ playhead=clamp(t-s.round*length,0,length);
+ if(geom&&(playhead<geom.from||(geom.to<length-.0001&&playhead>=geom.from+geom.span*.88)))draw();
+ clock();
+ if(now-s.last>=.018){
+  s.last=now;
+  const d=s.detector.estimate(samples,s.gate);
+  $('micLevel').style.height=clamp(100+20*Math.log10(d.rms+1e-7)*1.75,0,100)+'%';
+  if(remain>.01){
+    if(remain>1.68)s.floor.push(d.rms);
+    else if(s.floor.length){
+      s.floor.sort((a,b)=>a-b);
+      s.gate=clamp(s.floor[Math.floor(.35*s.floor.length)]*2.5,.003,.018);s.floor=[]
+    }
+    $('countNum').textContent=clamp(Math.ceil(remain/.8),1,3);
+    liveStatus(s.opts.vol===0?'静音跟唱':'准备起音')
+  }else{
+    $('counter').hidden=true;
+    if(t>=0){
+     if(d.pitch==null)s.recent=[];else{s.recent.push(d.pitch);if(s.recent.length>3)s.recent.shift()}
+     const pitch=s.recent.length===3?[...s.recent].sort((a,b)=>a-b)[1]:d.pitch;
+     const r=s.scorer.observe(playhead,pitch);
+     if(pitch==null)liveStatus(r?'等待歌声':'休止');
+     else{
+      if(r)liveStatus(category[r.color]+'  '+sign(Math.round(r.err))+' 音分',r.color,r.err,pitch);
+      else liveStatus('休止','',null,pitch);
+      const pt={t:playhead,n:r?r.plot:pitch,color:r?r.color:'rest'};
+      paintPoint(pt,trace[trace.length-1]);trace.push(pt)
+     }
+    }
+  }
+ }
+
+}
+async function beginSinging(){
+ if(take){endSinging();return}
+ if(!area.length||edited)return;
+ halt();clearResults();playhead=0;clock();
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+   micNotice('这里无法请求麦克风。请使用手机或电脑的系统浏览器打开 HTTPS 版练唱室。');return
+ }
+ const s=take={opts:{...tuning},repeat:loop,scale:rate(),round:0,gate:.003,floor:[],recent:[],last:-1};
+ lockPractice(true);draw();liveStatus('等待麦克风权限');
+ try{
+   const c=context();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false},video:false});
+   if(s!==take){stopTracks(stream);return}
+   s.stream=stream;
+   const track=stream.getAudioTracks()[0];
+   if(!track||track.readyState==='ended'){endSinging('麦克风已断开，请重新连接。',false);return}
+   track.addEventListener('ended',()=>{if(take===s)endSinging('麦克风已断开。')},{once:true});
+   if(c.state!=='running')await c.resume();
+   if(s!==take)return;
+   s.source=c.createMediaStreamSource(stream);s.analyser=c.createAnalyser();
+   s.filter=c.createBiquadFilter();s.filter.type='highpass';s.filter.frequency.value=52;
+   s.analyser.fftSize=Math.min(32768,2**Math.ceil(Math.log2(c.sampleRate*.071)));
+   s.buf=new Float32Array(s.analyser.fftSize);s.detector=makeDetector(c.sampleRate,s.buf.length);
+   // The mic is never monitored through speakers or written to disk.
+   s.zero=c.createGain();s.zero.gain.value=0;
+   s.source.connect(s.filter);s.zero.connect(c.destination);
+   const loaded=await samplerReady(c);
+   if(s!==take)return;
+   s.scorer=makeScorer(area,s.scale,s.opts);
+   s.out=c.createGain();s.out.gain.value=s.opts.vol/100;s.out.connect(bus);
+   s.player=c.createBufferSource();s.player.buffer=pcm(getAudio());s.player.loop=s.repeat;s.player.connect(s.out);
+   s.cue=c.createBufferSource();s.cue.buffer=pcm(synth([{n:area[0].n,t:0,end:.48}],.62,1,pref.voice));s.cue.connect(s.out);
+   s.offset=s.opts.lag/1000+s.detector.windowSec/2+.018;
+   s.begins=c.currentTime+2.4;s.cue.start(s.begins-1.55);s.player.start(s.begins);
+   $('countNote').textContent='起音  '+nn(area[0].n);$('counter').hidden=false;
+   document.querySelector('.record').classList.add('running');
+   s.listener=()=>{if(s===take&&c.state!=='running')endSinging('音频已中断，麦克风已关闭。')};
+   c.addEventListener('statechange',s.listener);
+   s.timer=setTimeout(()=>{if(s===take)endSinging('本轮已结束，麦克风已关闭。')},s.repeat?600000:1000*((right-left)/s.scale+5));
+   startCapture(s,c,loaded)
+ }catch(err){if(take===s)endSinging(micFailure(err),false)}
+}
+$('sing').onclick=beginSinging;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&take)endSinging('网页进入后台，麦克风已关闭。')});
+window.addEventListener('pagehide',()=>{if(take)endSinging()});
+
 choose(0);
 </script>
 </body>
